@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF2Word Pro | Chuyển đổi thông minh</title>
+    <link rel="icon" type="image/png" href="pdf.png?v=1" />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://unpkg.com/docx@7.8.2/build/index.js"></script>
+
+    <style>
+      :root {
+        --primary: #6366f1;
+        --primary-glow: rgba(99, 102, 241, 0.2);
+        --bg: #ffffff;
+        --card-bg: #ffffff;
+        --text-main: #1e293b;
+        --text-sub: #64748b;
+        --border: #e2e8f0;
+      }
+
+      /* Chế độ tối (Dark Mode) tự động */
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --card-bg: #1e293b;
+          --text-main: #f8fafc;
+          --text-sub: #94a3b8;
+          --border: #334155;
+        }
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", sans-serif;
+        background-color: var(--bg);
+        color: var(--text-main);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        transition: all 0.3s ease;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 500px;
+        padding: 20px;
+      }
+
+      .main-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 40px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+
+      h1 {
+        font-size: 28px;
+        font-weight: 800;
+        margin: 0 0 10px;
+        letter-spacing: -0.5px;
+      }
+      p.subtitle {
+        color: var(--text-sub);
+        font-size: 15px;
+        margin-bottom: 30px;
+      }
+
+      /* Vùng Upload sáng tạo */
+      .drop-zone {
+        border: 2px dashed var(--border);
+        border-radius: 20px;
+        padding: 40px 20px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+        background: rgba(99, 102, 241, 0.02);
+      }
+
+      .drop-zone:hover {
+        border-color: var(--primary);
+        background: var(--primary-glow);
+      }
+
+      .upload-icon {
+        width: 60px;
+        height: 60px;
+        background: var(--primary);
+        color: white;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 15px;
+        font-size: 24px;
+        box-shadow: 0 10px 20px var(--primary-glow);
+      }
+
+      /* Preview cải tiến */
+      #previewBox {
+        display: none;
+        margin-top: 20px;
+        animation: fadeIn 0.4s ease;
+      }
+
+      canvas {
+        max-width: 160px;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        border: 4px solid white;
+      }
+
+      /* Button phong cách hiện đại */
+      .btn-action {
+        width: 100%;
+        padding: 16px;
+        border: none;
+        border-radius: 14px;
+        background: var(--primary);
+        color: white;
+        font-weight: 600;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 25px;
+        display: none;
+        transition:
+          transform 0.2s,
+          filter 0.2s;
+      }
+
+      .btn-action:hover {
+        filter: brightness(1.1);
+        transform: translateY(-2px);
+      }
+      .btn-action:active {
+        transform: translateY(0);
+      }
+
+      /* Progress Bar siêu mảnh */
+      .loader-wrapper {
+        margin-top: 30px;
+        display: none;
+      }
+      .track {
+        height: 6px;
+        background: var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        width: 0%;
+        background: var(--primary);
+        transition: width 0.3s;
+      }
+      .status-txt {
+        font-size: 13px;
+        color: var(--text-sub);
+        margin-top: 10px;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      #fileInput {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="main-card">
+        <h1>PDF to Word</h1>
+        <p class="subtitle">Chuyển đổi giữ nguyên cấu trúc dòng thông minh</p>
+
+        <div class="drop-zone" id="dropZone">
+          <div id="uploadUI">
+            <div class="upload-icon">↑</div>
+            <p id="infoText" style="font-weight: 600">Chọn hoặc kéo thả file</p>
+          </div>
+
+          <div id="previewBox">
+            <canvas id="pdfCanvas"></canvas>
+          </div>
+          <input type="file" id="fileInput" accept="application/pdf" />
+        </div>
+
+        <div class="loader-wrapper" id="loader">
+          <div class="track"><div class="fill" id="fillBar"></div></div>
+          <div class="status-txt" id="statusTxt">Đang phân tích dữ liệu...</div>
+        </div>
+
+        <button class="btn-action" id="convertBtn">Chuyển đổi ngay</button>
+      </div>
+    </div>
+
+    <script>
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js";
+
+      const dropZone = document.getElementById("dropZone");
+      const fileInput = document.getElementById("fileInput");
+      const convertBtn = document.getElementById("convertBtn");
+      const loader = document.getElementById("loader");
+      const fillBar = document.getElementById("fillBar");
+      const statusTxt = document.getElementById("statusTxt");
+      const pdfCanvas = document.getElementById("pdfCanvas");
+      const previewBox = document.getElementById("previewBox");
+      const uploadUI = document.getElementById("uploadUI");
+
+      let pdfFile = null;
+
+      // Ngăn trình duyệt mở file mặc định khi kéo vào toàn bộ cửa sổ
+      window.addEventListener(
+        "dragover",
+        function (e) {
+          e.preventDefault();
+        },
+        false,
+      );
+      window.addEventListener(
+        "drop",
+        function (e) {
+          e.preventDefault();
+        },
+        false,
+      );
+
+      // Xử lý riêng cho vùng dropZone
+      dropZone.ondragover = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.style.borderColor = "var(--primary)";
+        dropZone.style.background = "var(--primary-glow)";
+      };
+
+      dropZone.ondragleave = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.style.borderColor = "var(--border)";
+        dropZone.style.background = "rgba(99, 102, 241, 0.02)";
+      };
+
+      dropZone.ondrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Lấy file từ dataTransfer
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          handle(files[0]); // Gọi hàm xử lý file đã viết ở trên
+        }
+      };
+
+      dropZone.onclick = () => fileInput.click();
+      fileInput.onchange = (e) => handle(e.target.files[0]);
+
+      async function handle(file) {
+        if (!file || file.type !== "application/pdf") return;
+        pdfFile = file;
+
+        // Cập nhật UI
+        uploadUI.style.display = "none";
+        previewBox.style.display = "block";
+        convertBtn.style.display = "block";
+        loader.style.display = "none";
+
+        // Render Preview
+        const pdf = await pdfjsLib.getDocument(await file.arrayBuffer())
+          .promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 0.4 });
+        pdfCanvas.width = viewport.width;
+        pdfCanvas.height = viewport.height;
+        await page.render({
+          canvasContext: pdfCanvas.getContext("2d"),
+          viewport,
+        }).promise;
+      }
+
+      convertBtn.onclick = async () => {
+        convertBtn.style.display = "none";
+        loader.style.display = "block";
+
+        try {
+          const pdf = await pdfjsLib.getDocument(await pdfFile.arrayBuffer())
+            .promise;
+          const docChildren = [];
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            statusTxt.innerText = `Đang xử lý trang ${i}/${pdf.numPages}...`;
+            fillBar.style.width = (i / pdf.numPages) * 90 + "%";
+
+            const page = await pdf.getPage(i);
+            const textContent = await page.getTextContent();
+
+            let lastY = -1;
+            let currentLine = "";
+
+            textContent.items.forEach((item) => {
+              // Thuật toán nhận diện dòng dựa trên tọa độ Y
+              if (lastY !== -1 && Math.abs(item.transform[5] - lastY) > 6) {
+                docChildren.push(
+                  new docx.Paragraph({
+                    children: [
+                      new docx.TextRun({
+                        text: currentLine,
+                        size: 24,
+                        font: "Times New Roman",
+                      }),
+                    ],
+                  }),
+                );
+                currentLine = "";
+              }
+              currentLine += item.str + " ";
+              lastY = item.transform[5];
+            });
+
+            if (currentLine) {
+              docChildren.push(
+                new docx.Paragraph({
+                  children: [new docx.TextRun({ text: currentLine, size: 24 })],
+                }),
+              );
+            }
+          }
+
+          statusTxt.innerText = "Đang xuất file Word...";
+          const doc = new docx.Document({
+            sections: [{ children: docChildren }],
+          });
+          const blob = await docx.Packer.toBlob(doc);
+
+          fillBar.style.width = "100%";
+          statusTxt.innerText = "Hoàn tất!";
+
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = pdfFile.name.replace(".pdf", ".docx");
+          a.click();
+        } catch (e) {
+          statusTxt.innerText = "Lỗi hệ thống!";
+        }
+      };
+    </script>
+  </body>
+</html>
